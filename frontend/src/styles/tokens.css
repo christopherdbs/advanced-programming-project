@@ -1,0 +1,64 @@
+:root {
+  --font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+
+  --color-text: #182b37;
+  --color-text-muted: #667985;
+  --color-bg: #f5f7f9;
+  --color-surface: #ffffff;
+  --color-border: #e1e8ec;
+  --color-skeleton: #e9eef2;
+
+  --color-brand: #087f83;
+  --color-brand-hover: #066b6e;
+  --color-brand-dark: #103e46;
+  --color-brand-dark-2: #194d55;
+  --color-brand-light: #e9f5f4;
+  --color-brand-on-dark: #b7d9d8;
+
+  --color-danger: #b83343;
+  --color-danger-bg: #fdeef0;
+  --color-danger-row: #fff1f2;
+  --color-success: #227750;
+  --color-success-bg: #eaf6ee;
+  --color-warning: #986008;
+  --color-warning-bg: #fff5de;
+  --color-warning-row: #fffaee;
+  --color-info: #2768b0;
+  --color-info-bg: #ebf3ff;
+  --color-neutral: #647481;
+  --color-neutral-bg: #eef1f4;
+
+  --font-size-xs: 10px;
+  --font-size-sm: 11px;
+  --font-size-md: 12px;
+  --font-size-base: 13px;
+  --font-size-lg: 14px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 22px;
+  --font-size-3xl: 28px;
+  --font-size-kpi: 30px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --sidebar-width: 224px;
+  --header-height: 86px;
+  --control-height: 42px;
+  --content-max-width: 1152px;
+
+  --shadow-focus: 0 0 0 3px rgba(8, 127, 131, 0.25);
+}
