@@ -131,3 +131,31 @@ textarea {
 .not-found h1 {
   font-size: var(--font-size-3xl);
 }
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-success {
+  background: var(--color-success);
+}
+
+.dot-warning {
+  background: var(--color-warning);
+}
+
+.dot-danger {
+  background: var(--color-danger);
+}
+
+.dot-info {
+  background: var(--color-info);
+}
+
+.dot-neutral {
+  background: var(--color-neutral);
+}

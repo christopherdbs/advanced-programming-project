@@ -121,7 +121,7 @@ export function DashboardPage() {
           <ul className="alert-list">
             {LATEST_ALERTS.map((alert) => (
               <li key={alert.title} className="alert-item">
-                <span className={`alert-dot alert-dot-${alert.tone}`} />
+                <span className={`dot dot-${alert.tone}`} />
                 <div>
                   <p className="alert-title">{alert.title}</p>
                   <p className="muted alert-detail">{alert.detail}</p>
