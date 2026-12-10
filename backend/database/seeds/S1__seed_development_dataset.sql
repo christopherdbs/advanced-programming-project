@@ -1,11 +1,11 @@
--- Solvana Pharma | Development seed (V1-V11 required)
+-- Solvana Pharma | Development seed (V1-V12 required)
 -- All names, addresses, identifiers and business records are fictional.
--- INSTALLATION: database/seeds/S1__seed_development_dataset.sql.
--- 1. Apply V1 through V11 to the local development database solvana_db.
+-- INSTALLATION: database/seeds/S1__seed_development_dataset.sql (not migrations/).
+-- 1. Apply V1 through V12 to the local development database solvana_db.
 -- 2. Connect as solvana_admin using SQLTools or psql.
 -- 3. Run this entire file as one transaction, on an empty database.
 -- 4. After COMMIT: SELECT * FROM monitoring.v_dashboard;
--- 5. Confirm the 18 table counts (checked below before COMMIT).
+-- 5. Confirm the 19 business tables (checked below before COMMIT).
 -- No schema changes. Do not execute again on a populated database.
 -- Email domain .example is reserved; names and organizations are invented.
 -- City and postcode references are illustrative; street addresses are synthetic.
@@ -33,12 +33,13 @@ BEGIN
        OR EXISTS (SELECT 1 FROM logistics.order_suppliers)
        OR EXISTS (SELECT 1 FROM logistics.order_stocks)
        OR EXISTS (SELECT 1 FROM logistics.shipments)
-       OR EXISTS (SELECT 1 FROM logistics.recommendations)
+       OR EXISTS (SELECT 1 FROM logistics.shipment_stocks)
+       OR EXISTS (SELECT 1 FROM inventory.stock_movements)
        OR EXISTS (SELECT 1 FROM quality.recalls)
        OR EXISTS (SELECT 1 FROM monitoring.alerts)
        OR EXISTS (SELECT 1 FROM monitoring.alert_users)
        OR EXISTS (SELECT 1 FROM monitoring.audit_logs) THEN
-        RAISE EXCEPTION 'Seed requires all 18 business tables to be empty. No data inserted.';
+        RAISE EXCEPTION 'Seed requires all 19 business tables to be empty. No data inserted.';
     END IF;
 END;
 $$;
@@ -218,7 +219,7 @@ VALUES
     ((SELECT product_id FROM catalog.products WHERE cip_code = 'SP-CIP-0012'), 'LOT-12-3', CURRENT_DATE + 240, 'AVAILABLE');
 
 
--- S4 | Inventory: snapshot, not historical movements
+-- S4 | Inventory: target snapshot; synthetic movements are generated in S5
 
 INSERT INTO inventory.stocks (site_id, batch_id, quantity, threshold, last_update)
 VALUES
@@ -387,42 +388,41 @@ VALUES
     ((SELECT site_id FROM organization.sites WHERE name = 'Solvana Salud en Línea España'), (SELECT batch_id FROM catalog.batches WHERE batch_number = 'LOT-07-3'), 0, 10, CURRENT_TIMESTAMP - INTERVAL '48 hours');
 
 
--- S5 | Logistics: one shipment per order, two candidate modes per shipment
+-- S5 | Logistics: one shipment per order, three modes, explicit allocation and movement history
 
 INSERT INTO logistics.transport_modes (type, cold_chain)
 VALUES
     ('STANDARD_TRUCK', FALSE),
     ('REFRIGERATED_TRUCK', TRUE),
-    ('AIR_FREIGHT', TRUE),
-    ('SPECIALIZED_COURIER', FALSE);
+    ('AIR_FREIGHT', TRUE);
 
 
-INSERT INTO logistics.orders (order_number, order_date, type, status)
+INSERT INTO logistics.orders (order_number, order_date, status)
 VALUES
-    ('ORD-001', CURRENT_DATE - 1, 'STANDARD', 'PENDING'),
-    ('ORD-002', CURRENT_DATE - 5, 'REPLENISHMENT', 'CONFIRMED'),
-    ('ORD-003', CURRENT_DATE - 5, 'EMERGENCY', 'COMPLETED'),
-    ('ORD-004', CURRENT_DATE - 7, 'STANDARD', 'CANCELLED'),
-    ('ORD-005', CURRENT_DATE - 1, 'REPLENISHMENT', 'PENDING'),
-    ('ORD-006', CURRENT_DATE - 5, 'EMERGENCY', 'CONFIRMED'),
-    ('ORD-007', CURRENT_DATE - 5, 'STANDARD', 'COMPLETED'),
-    ('ORD-008', CURRENT_DATE - 7, 'REPLENISHMENT', 'CANCELLED'),
-    ('ORD-009', CURRENT_DATE - 1, 'EMERGENCY', 'PENDING'),
-    ('ORD-010', CURRENT_DATE - 5, 'STANDARD', 'CONFIRMED'),
-    ('ORD-011', CURRENT_DATE - 5, 'REPLENISHMENT', 'COMPLETED'),
-    ('ORD-012', CURRENT_DATE - 7, 'EMERGENCY', 'CANCELLED'),
-    ('ORD-013', CURRENT_DATE - 1, 'STANDARD', 'PENDING'),
-    ('ORD-014', CURRENT_DATE - 5, 'REPLENISHMENT', 'CONFIRMED'),
-    ('ORD-015', CURRENT_DATE - 5, 'EMERGENCY', 'COMPLETED'),
-    ('ORD-016', CURRENT_DATE - 7, 'STANDARD', 'CANCELLED'),
-    ('ORD-017', CURRENT_DATE - 1, 'REPLENISHMENT', 'PENDING'),
-    ('ORD-018', CURRENT_DATE - 5, 'EMERGENCY', 'CONFIRMED'),
-    ('ORD-019', CURRENT_DATE - 5, 'STANDARD', 'COMPLETED'),
-    ('ORD-020', CURRENT_DATE - 7, 'REPLENISHMENT', 'CANCELLED'),
-    ('ORD-021', CURRENT_DATE - 1, 'EMERGENCY', 'PENDING'),
-    ('ORD-022', CURRENT_DATE - 5, 'STANDARD', 'CONFIRMED'),
-    ('ORD-023', CURRENT_DATE - 5, 'REPLENISHMENT', 'COMPLETED'),
-    ('ORD-024', CURRENT_DATE - 7, 'EMERGENCY', 'CANCELLED');
+    ('ORD-001', CURRENT_DATE - 1, 'PENDING'),
+    ('ORD-002', CURRENT_DATE - 5, 'CONFIRMED'),
+    ('ORD-003', CURRENT_DATE - 5, 'COMPLETED'),
+    ('ORD-004', CURRENT_DATE - 7, 'CANCELLED'),
+    ('ORD-005', CURRENT_DATE - 1, 'PENDING'),
+    ('ORD-006', CURRENT_DATE - 5, 'CONFIRMED'),
+    ('ORD-007', CURRENT_DATE - 5, 'COMPLETED'),
+    ('ORD-008', CURRENT_DATE - 7, 'CANCELLED'),
+    ('ORD-009', CURRENT_DATE - 1, 'PENDING'),
+    ('ORD-010', CURRENT_DATE - 5, 'CONFIRMED'),
+    ('ORD-011', CURRENT_DATE - 5, 'COMPLETED'),
+    ('ORD-012', CURRENT_DATE - 7, 'CANCELLED'),
+    ('ORD-013', CURRENT_DATE - 1, 'PENDING'),
+    ('ORD-014', CURRENT_DATE - 5, 'CONFIRMED'),
+    ('ORD-015', CURRENT_DATE - 5, 'COMPLETED'),
+    ('ORD-016', CURRENT_DATE - 7, 'CANCELLED'),
+    ('ORD-017', CURRENT_DATE - 1, 'PENDING'),
+    ('ORD-018', CURRENT_DATE - 5, 'CONFIRMED'),
+    ('ORD-019', CURRENT_DATE - 5, 'COMPLETED'),
+    ('ORD-020', CURRENT_DATE - 7, 'CANCELLED'),
+    ('ORD-021', CURRENT_DATE - 1, 'PENDING'),
+    ('ORD-022', CURRENT_DATE - 5, 'CONFIRMED'),
+    ('ORD-023', CURRENT_DATE - 5, 'COMPLETED'),
+    ('ORD-024', CURRENT_DATE - 7, 'CANCELLED');
 
 
 INSERT INTO logistics.order_suppliers (order_id, supplier_id)
@@ -510,87 +510,122 @@ VALUES
     ('SHP-001', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-001'), (SELECT site_id FROM organization.sites WHERE name = 'Pharmacie des Tilleuls'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE + 1, CURRENT_TIMESTAMP + INTERVAL '36 hours', 'PLANNED', 94),
     ('SHP-002', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-002'), (SELECT site_id FROM organization.sites WHERE name = 'Pharmacie du Val Fleuri'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), CURRENT_DATE - 3, CURRENT_TIMESTAMP + INTERVAL '24 hours', 'IN_TRANSIT', 190),
     ('SHP-003', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-003'), (SELECT site_id FROM organization.sites WHERE name = 'Pharmacie des Cimes'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '24 hours', 'DELIVERED', 195),
-    ('SHP-004', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-004'), (SELECT site_id FROM organization.sites WHERE name = 'Centre Hospitalier des Rives'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 106),
+    ('SHP-004', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-004'), (SELECT site_id FROM organization.sites WHERE name = 'Centre Hospitalier des Rives'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 106),
     ('SHP-005', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-005'), (SELECT site_id FROM organization.sites WHERE name = 'Solvana Santé en Ligne France'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE + 1, CURRENT_TIMESTAMP + INTERVAL '36 hours', 'PLANNED', 205),
     ('SHP-006', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-006'), (SELECT site_id FROM organization.sites WHERE name = 'Apotheke Lindenhain'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '2 hours', 'IN_TRANSIT', 210),
     ('SHP-007', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-007'), (SELECT site_id FROM organization.sites WHERE name = 'Apotheke Sonnenfeld'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '24 hours', 'DELIVERED', 118),
-    ('SHP-008', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-008'), (SELECT site_id FROM organization.sites WHERE name = 'Apotheke Morgenstern'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 122),
+    ('SHP-008', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-008'), (SELECT site_id FROM organization.sites WHERE name = 'Apotheke Morgenstern'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 122),
     ('SHP-009', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-009'), (SELECT site_id FROM organization.sites WHERE name = 'Klinikum Silberhain'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE + 1, CURRENT_TIMESTAMP + INTERVAL '36 hours', 'PLANNED', 225),
-    ('SHP-010', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-010'), (SELECT site_id FROM organization.sites WHERE name = 'Solvana Gesundheitsversand'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 3, CURRENT_TIMESTAMP + INTERVAL '24 hours', 'IN_TRANSIT', 130),
+    ('SHP-010', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-010'), (SELECT site_id FROM organization.sites WHERE name = 'Solvana Gesundheitsversand'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP + INTERVAL '24 hours', 'IN_TRANSIT', 130),
     ('SHP-011', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-011'), (SELECT site_id FROM organization.sites WHERE name = 'Willowmere Pharmacy'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '24 hours', 'DELIVERED', 235),
-    ('SHP-012', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-012'), (SELECT site_id FROM organization.sites WHERE name = 'Cedarbrook Pharmacy'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 138),
+    ('SHP-012', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-012'), (SELECT site_id FROM organization.sites WHERE name = 'Cedarbrook Pharmacy'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 138),
     ('SHP-013', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-013'), (SELECT site_id FROM organization.sites WHERE name = 'Silverfern Pharmacy'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE + 1, CURRENT_TIMESTAMP + INTERVAL '36 hours', 'PLANNED', 142),
     ('SHP-014', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-014'), (SELECT site_id FROM organization.sites WHERE name = 'Oakridge Medical Centre'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), CURRENT_DATE - 3, CURRENT_TIMESTAMP + INTERVAL '24 hours', 'IN_TRANSIT', 250),
     ('SHP-015', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-015'), (SELECT site_id FROM organization.sites WHERE name = 'Solvana Health Direct Ireland'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '24 hours', 'DELIVERED', 255),
-    ('SHP-016', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-016'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia dei Gelsi'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 154),
+    ('SHP-016', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-016'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia dei Gelsi'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 154),
     ('SHP-017', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-017'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia Valle Serena'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE + 1, CURRENT_TIMESTAMP + INTERVAL '36 hours', 'PLANNED', 265),
     ('SHP-018', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-018'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia del Borgo Verde'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '2 hours', 'IN_TRANSIT', 270),
     ('SHP-019', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-019'), (SELECT site_id FROM organization.sites WHERE name = 'Ospedale Aurora delle Colline'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '24 hours', 'DELIVERED', 166),
-    ('SHP-020', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-020'), (SELECT site_id FROM organization.sites WHERE name = 'Solvana Salute Online Italia'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 170),
+    ('SHP-020', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-020'), (SELECT site_id FROM organization.sites WHERE name = 'Solvana Salute Online Italia'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 170),
     ('SHP-021', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-021'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia Valle Claro'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE + 1, CURRENT_TIMESTAMP + INTERVAL '36 hours', 'PLANNED', 285),
-    ('SHP-022', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-022'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia Brisa del Mar'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 3, CURRENT_TIMESTAMP + INTERVAL '24 hours', 'IN_TRANSIT', 178),
+    ('SHP-022', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-022'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia Brisa del Mar'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP + INTERVAL '24 hours', 'IN_TRANSIT', 178),
     ('SHP-023', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-023'), (SELECT site_id FROM organization.sites WHERE name = 'Farmacia Sendero Verde'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), CURRENT_DATE - 3, CURRENT_TIMESTAMP - INTERVAL '24 hours', 'DELIVERED', 295),
-    ('SHP-024', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-024'), (SELECT site_id FROM organization.sites WHERE name = 'Hospital Monte Azul'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 186);
+    ('SHP-024', (SELECT order_id FROM logistics.orders WHERE order_number = 'ORD-024'), (SELECT site_id FROM organization.sites WHERE name = 'Hospital Monte Azul'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), CURRENT_DATE - 5, CURRENT_TIMESTAMP - INTERVAL '72 hours', 'CANCELLED', 186);
 
 
-INSERT INTO logistics.recommendations (shipment_id, transport_mode_id, reviewed_by, estimated_cost, estimated_delay, cold_chain_ok, status)
-VALUES
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-001'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 94, 240, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-001'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 154, 120, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-002'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), 190, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-002'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), 250, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-003'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), 195, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-003'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), 155, 120, FALSE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-004'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 106, 240, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-004'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 66, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-005'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), NULL, 205, 180, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-005'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), NULL, 265, 120, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-006'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), 210, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-006'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), 170, 120, FALSE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-007'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), 118, 240, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-007'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), 178, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-008'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 122, 240, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-008'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 82, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-009'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), NULL, 225, 180, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-009'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 185, 120, FALSE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-010'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), 130, 240, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-010'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), 90, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-011'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), 235, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-011'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), 295, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-012'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 138, 240, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-012'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 98, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-013'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 142, 240, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-013'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 202, 120, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-014'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), 250, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-014'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), 310, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-015'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), 255, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-015'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), 215, 120, FALSE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-016'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 154, 240, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-016'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 114, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-017'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), NULL, 265, 180, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-017'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), NULL, 325, 120, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-018'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), 270, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-018'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), 230, 120, FALSE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-019'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), 166, 240, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-019'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), 226, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-020'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 170, 240, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-020'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 130, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-021'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), NULL, 285, 180, TRUE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-021'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 245, 120, FALSE, 'PENDING'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-022'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), 178, 240, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-022'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), 138, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-023'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'REFRIGERATED_TRUCK'), (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), 295, 180, TRUE, 'ACCEPTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-023'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'AIR_FREIGHT'), (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), 355, 120, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-024'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'SPECIALIZED_COURIER'), NULL, 186, 240, TRUE, 'REJECTED'),
-    ((SELECT shipment_id FROM logistics.shipments WHERE shipment_number = 'SHP-024'), (SELECT transport_mode_id FROM logistics.transport_modes WHERE type = 'STANDARD_TRUCK'), NULL, 146, 120, TRUE, 'REJECTED');
+-- Correct synthetic shipment choices when any allocated product is temperature-sensitive.
+-- These are demonstration results, not an implementation of the recommendation algorithm.
+UPDATE logistics.shipments sh
+SET transport_mode_id = (SELECT transport_mode_id FROM logistics.transport_modes
+                         WHERE type = 'REFRIGERATED_TRUCK'),
+    cost = sh.cost + 90
+WHERE EXISTS (
+    SELECT 1 FROM logistics.order_stocks os
+    JOIN inventory.stocks st USING (stock_id)
+    JOIN catalog.batches b USING (batch_id)
+    JOIN catalog.products p USING (product_id)
+    WHERE os.order_id = sh.order_id AND p.temperature_sensitive
+) AND NOT EXISTS (
+    SELECT 1 FROM logistics.transport_modes tm
+    WHERE tm.transport_mode_id = sh.transport_mode_id AND tm.cold_chain
+);
+
+-- Cancelled shipments have no allocations. Other shipments use both order lines.
+INSERT INTO logistics.shipment_stocks (shipment_id, stock_id, order_id, quantity)
+SELECT sh.shipment_id, os.stock_id, sh.order_id, os.quantity
+FROM logistics.shipments sh
+JOIN logistics.order_stocks os USING (order_id)
+WHERE sh.status <> 'CANCELLED';
+
+-- Ensure each delivered lot has a stock row at the receiving site, even when
+-- its remaining quantity is zero. Keep the existing snapshot unchanged.
+INSERT INTO inventory.stocks (site_id, batch_id, quantity, threshold, last_update)
+SELECT DISTINCT sh.destination_site_id, src.batch_id, 0, 0, CURRENT_TIMESTAMP
+FROM logistics.shipment_stocks ss
+JOIN logistics.shipments sh USING (shipment_id)
+JOIN inventory.stocks src ON src.stock_id = ss.stock_id
+WHERE sh.status = 'DELIVERED'
+ON CONFLICT (site_id, batch_id) DO NOTHING;
+
+-- Record synthetic dispatches for departed shipments (not planned or cancelled).
+INSERT INTO inventory.stock_movements
+    (stock_id, movement_type, quantity, movement_date, shipment_id, reason)
+SELECT ss.stock_id, 'DISPATCH', ss.quantity, sh.shipment_date::timestamptz,
+       sh.shipment_id, 'Demo shipment dispatched from distribution center'
+FROM logistics.shipment_stocks ss
+JOIN logistics.shipments sh USING (shipment_id)
+WHERE sh.status IN ('IN_TRANSIT', 'DELIVERED');
+
+-- Simulate reception at the destination for delivered shipments. In this fixture
+-- estimated_arrival is used as the simulated delivery time, not an observed timestamp.
+INSERT INTO inventory.stock_movements
+    (stock_id, movement_type, quantity, movement_date, shipment_id, reason)
+SELECT dst.stock_id, 'RECEIPT', ss.quantity, sh.estimated_arrival,
+       sh.shipment_id, 'Demo shipment received at destination'
+FROM logistics.shipment_stocks ss
+JOIN logistics.shipments sh USING (shipment_id)
+JOIN inventory.stocks src ON src.stock_id = ss.stock_id
+JOIN inventory.stocks dst ON dst.site_id = sh.destination_site_id
+                          AND dst.batch_id = src.batch_id
+WHERE sh.status = 'DELIVERED';
+
+-- Reconstruct a synthetic starting receipt so the ledger reconciles to the
+-- chosen snapshot. This is generated fictional history, never a migration of real records.
+WITH net AS (
+    SELECT stock_id, SUM(CASE WHEN movement_type = 'RECEIPT' THEN quantity
+                             ELSE -quantity END) AS delta
+    FROM inventory.stock_movements GROUP BY stock_id
+)
+INSERT INTO inventory.stock_movements
+    (stock_id, movement_type, quantity, movement_date, reason)
+SELECT st.stock_id, 'RECEIPT', (st.quantity - COALESCE(net.delta, 0))::integer,
+       CURRENT_TIMESTAMP - INTERVAL '14 days', 'Demo initial inventory receipt'
+FROM inventory.stocks st LEFT JOIN net USING (stock_id)
+WHERE st.quantity - COALESCE(net.delta, 0) > 0;
+
+-- When received quantities exceed the final snapshot, record a synthetic
+-- consumption/dispensing adjustment rather than leaving a negative initial balance.
+WITH net AS (
+    SELECT stock_id, SUM(CASE WHEN movement_type = 'RECEIPT' THEN quantity
+                             ELSE -quantity END) AS delta
+    FROM inventory.stock_movements GROUP BY stock_id
+)
+INSERT INTO inventory.stock_movements
+    (stock_id, movement_type, quantity, movement_date, reason)
+SELECT st.stock_id, 'ADJUSTMENT_OUT', (net.delta - st.quantity)::integer,
+       CURRENT_TIMESTAMP - INTERVAL '12 hours', 'Demo dispensing or consumption before inventory snapshot'
+FROM inventory.stocks st JOIN net USING (stock_id)
+WHERE net.delta > st.quantity;
+
+-- The demo snapshot is now reconciled without changing existing stock quantities.
 
 
 -- S6 | Quality: two recalled batches, one quarantined batch
 
-INSERT INTO quality.recalls (batch_id, triggered_by, recall_date, reason, status)
+INSERT INTO quality.recalls (batch_id, triggered_by, recall_date, reason, status, recall_type)
 VALUES
-    ((SELECT batch_id FROM catalog.batches WHERE batch_number = 'LOT-01-3'), (SELECT user_id FROM identity.users WHERE email = 'elise.carpentier@solvana.example'), CURRENT_TIMESTAMP - INTERVAL '72 hours', 'R01 - Primary packaging seal defect', 'ACTIVE'),
-    ((SELECT batch_id FROM catalog.batches WHERE batch_number = 'LOT-04-3'), (SELECT user_id FROM identity.users WHERE email = 'elise.carpentier@solvana.example'), CURRENT_TIMESTAMP - INTERVAL '144 hours', 'R02 - Incorrect strength on outer label', 'IN_PROGRESS');
+    ((SELECT batch_id FROM catalog.batches WHERE batch_number = 'LOT-01-3'), (SELECT user_id FROM identity.users WHERE email = 'elise.carpentier@solvana.example'), CURRENT_TIMESTAMP - INTERVAL '72 hours', 'R01 - Primary packaging seal defect', 'ACTIVE', 'PACKAGING_DEFECT'),
+    ((SELECT batch_id FROM catalog.batches WHERE batch_number = 'LOT-04-3'), (SELECT user_id FROM identity.users WHERE email = 'elise.carpentier@solvana.example'), CURRENT_TIMESTAMP - INTERVAL '144 hours', 'R02 - Incorrect strength on outer label', 'IN_PROGRESS', 'PACKAGING_DEFECT');
 
 
 -- S7 | Monitoring: alert sources and recipients consistent with V9
@@ -714,43 +749,58 @@ VALUES
     ((SELECT alert_id FROM monitoring.alerts WHERE message = 'ALT-D18: Delivery overdue: SHP-018'), (SELECT user_id FROM identity.users WHERE email = 'chiara.conti@solvana.example'));
 
 
+-- Additional general quality incident (quarantined lot, distinct from a network recall).
+WITH new_alert AS (
+    INSERT INTO monitoring.alerts (type, message, stock_id)
+    SELECT 'QUALITY_ISSUE', 'ALT-Q01: Damaged packaging reported; quality inspection pending', st.stock_id
+    FROM inventory.stocks st
+    JOIN catalog.batches b USING (batch_id)
+    JOIN organization.sites si USING (site_id)
+    WHERE b.batch_number = 'LOT-07-3' AND si.name = 'Solvana Logistics Lyon'
+    RETURNING alert_id
+)
+INSERT INTO monitoring.alert_users (alert_id, user_id)
+SELECT a.alert_id, u.user_id FROM new_alert a CROSS JOIN identity.users u
+WHERE u.email IN ('camille.morel@solvana.example', 'elise.carpentier@solvana.example');
+
+
 INSERT INTO monitoring.audit_logs (log_date, action, details, performed_by, target_user_id)
 VALUES
     (CURRENT_TIMESTAMP - INTERVAL '12 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-001', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-002', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-002', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-002', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-003', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-003', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-003', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '156 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-004', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '12 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-005', (SELECT user_id FROM identity.users WHERE email = 'julien.besson@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-006', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-006', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-006', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-007', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-007', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-007', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '156 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-008', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '12 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-009', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-010', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-010', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-010', (SELECT user_id FROM identity.users WHERE email = 'lena.vogt@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-011', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-011', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-011', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '156 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-012', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '12 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-013', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-014', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-014', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-014', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-015', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-015', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-015', (SELECT user_id FROM identity.users WHERE email = 'niamh.keane@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '156 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-016', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '12 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-017', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-018', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-018', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-018', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-019', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-019', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-019', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '156 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-020', (SELECT user_id FROM identity.users WHERE email = 'matteo.rinaldi@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '12 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-021', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-022', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-022', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-022', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '108 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-023', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
-    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'ACCEPT_RECOMMENDATION', 'Transport recommendation accepted for SHP-023', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
+    (CURRENT_TIMESTAMP - INTERVAL '84 hours', 'SELECT_TRANSPORT', 'Transport selected for SHP-023', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '156 hours', 'CREATE_SHIPMENT', 'Shipment record created: SHP-024', (SELECT user_id FROM identity.users WHERE email = 'lucia.serrano@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '72 hours', 'TRIGGER_RECALL', 'R01 - Primary packaging seal defect', (SELECT user_id FROM identity.users WHERE email = 'elise.carpentier@solvana.example'), NULL),
     (CURRENT_TIMESTAMP - INTERVAL '144 hours', 'TRIGGER_RECALL', 'R02 - Incorrect strength on outer label', (SELECT user_id FROM identity.users WHERE email = 'elise.carpentier@solvana.example'), NULL),
@@ -758,7 +808,7 @@ VALUES
     (CURRENT_TIMESTAMP - INTERVAL '24 hours', 'CREATE_USER', 'New site manager account awaiting activation', (SELECT user_id FROM identity.users WHERE email = 'camille.morel@solvana.example'), (SELECT user_id FROM identity.users WHERE email = 'sarah.perrin@solvana.example'));
 
 
--- Validate all fixture row counts before committing.
+-- Validate fixture counts and ledger reconciliation before committing.
 DO $$
 BEGIN
 
@@ -794,7 +844,7 @@ BEGIN
         RAISE EXCEPTION 'Unexpected seed count in inventory.stocks';
     END IF;
 
-    IF (SELECT COUNT(*) FROM logistics.transport_modes) <> 4 THEN
+    IF (SELECT COUNT(*) FROM logistics.transport_modes) <> 3 THEN
         RAISE EXCEPTION 'Unexpected seed count in logistics.transport_modes';
     END IF;
 
@@ -814,19 +864,34 @@ BEGIN
         RAISE EXCEPTION 'Unexpected seed count in logistics.shipments';
     END IF;
 
-    IF (SELECT COUNT(*) FROM logistics.recommendations) <> 48 THEN
-        RAISE EXCEPTION 'Unexpected seed count in logistics.recommendations';
+    IF (SELECT COUNT(*) FROM logistics.shipment_stocks) <> 36 THEN
+        RAISE EXCEPTION 'Unexpected seed count in logistics.shipment_stocks';
+    END IF;
+
+    IF (SELECT COUNT(*) FROM inventory.stock_movements) <> 186 THEN
+        RAISE EXCEPTION 'Unexpected seed count in inventory.stock_movements';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM inventory.stocks st
+        LEFT JOIN inventory.stock_movements m USING (stock_id)
+        GROUP BY st.stock_id, st.quantity
+        HAVING st.quantity <> COALESCE(SUM(CASE
+            WHEN m.movement_type IN ('OPENING_BALANCE', 'RECEIPT', 'ADJUSTMENT_IN') THEN m.quantity
+            ELSE -m.quantity END), 0)
+    ) THEN
+        RAISE EXCEPTION 'Stock ledger does not reconcile with current quantities';
     END IF;
 
     IF (SELECT COUNT(*) FROM quality.recalls) <> 2 THEN
         RAISE EXCEPTION 'Unexpected seed count in quality.recalls';
     END IF;
 
-    IF (SELECT COUNT(*) FROM monitoring.alerts) <> 23 THEN
+    IF (SELECT COUNT(*) FROM monitoring.alerts) <> 24 THEN
         RAISE EXCEPTION 'Unexpected seed count in monitoring.alerts';
     END IF;
 
-    IF (SELECT COUNT(*) FROM monitoring.alert_users) <> 88 THEN
+    IF (SELECT COUNT(*) FROM monitoring.alert_users) <> 90 THEN
         RAISE EXCEPTION 'Unexpected seed count in monitoring.alert_users';
     END IF;
 
@@ -838,4 +903,3 @@ END;
 $$;
 
 COMMIT;
-
