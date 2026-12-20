@@ -1,12 +1,6 @@
 -- Solvana Pharma | Development seed (V1-V12 required)
 -- All names, addresses, identifiers and business records are fictional.
--- INSTALLATION: database/seeds/S1__seed_development_dataset.sql (not migrations/).
--- 1. Apply V1 through V12 to the local development database solvana_db.
--- 2. Connect as solvana_admin using SQLTools or psql.
--- 3. Run this entire file as one transaction, on an empty database.
--- 4. After COMMIT: SELECT * FROM monitoring.v_dashboard;
--- 5. Confirm the 19 business tables (checked below before COMMIT).
--- No schema changes. Do not execute again on a populated database.
+-- Applied by Flyway as V13 after V1-V12, on a fresh database.
 -- Email domain .example is reserved; names and organizations are invented.
 -- City and postcode references are illustrative; street addresses are synthetic.
 -- Product names represent common generic medicines; identifiers are not real CIP codes.
