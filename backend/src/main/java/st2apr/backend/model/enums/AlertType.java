@@ -6,5 +6,5 @@ public enum AlertType {
     EXPIRED_BATCH,
     RECALL,
     SHIPMENT_DELAY,
-    TEMPERATURE_ISSUE
+    QUALITY_ISSUE
 }

@@ -23,7 +23,6 @@ import java.util.Set;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import st2apr.backend.model.enums.OrderStatus;
-import st2apr.backend.model.enums.OrderType;
 
 @Entity
 @Table(name = "orders", schema = "logistics")
@@ -39,11 +38,6 @@ public class Order {
 
     @Column(name = "order_date", nullable = false)
     private LocalDate orderDate;
-
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "type", nullable = false)
-    private OrderType type;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -90,14 +84,6 @@ public class Order {
 
     public void setOrderDate(LocalDate orderDate) {
         this.orderDate = orderDate;
-    }
-
-    public OrderType getType() {
-        return type;
-    }
-
-    public void setType(OrderType type) {
-        this.type = type;
     }
 
     public OrderStatus getStatus() {

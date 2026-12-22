@@ -16,6 +16,7 @@ import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import st2apr.backend.model.enums.RecallStatus;
+import st2apr.backend.model.enums.RecallType;
 
 @Entity
 @Table(name = "recalls", schema = "quality")
@@ -39,6 +40,11 @@ public class Recall {
 
     @Column(name = "reason", nullable = false, length = 500)
     private String reason;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "recall_type", nullable = false)
+    private RecallType recallType;
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
@@ -82,6 +88,14 @@ public class Recall {
 
     public void setReason(String reason) {
         this.reason = reason;
+    }
+
+    public RecallType getRecallType() {
+        return recallType;
+    }
+
+    public void setRecallType(RecallType recallType) {
+        this.recallType = recallType;
     }
 
     public RecallStatus getStatus() {
